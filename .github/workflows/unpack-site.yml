@@ -1,0 +1,38 @@
+name: Unpack site upload
+
+# When site.zip.part* files are uploaded to the repo root, join them,
+# unzip the website into the repo root, delete the parts and commit.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site.zip.part*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Join and unzip
+        run: |
+          set -e
+          ls site.zip.part* >/dev/null 2>&1 || { echo "No zip parts found"; exit 0; }
+          cat $(ls site.zip.part* | sort) > /tmp/site.zip
+          unzip -t /tmp/site.zip > /dev/null
+          git rm -q --cached site.zip.part*
+          rm -f site.zip.part*
+          unzip -o -q /tmp/site.zip -d .
+          ls -la
+
+      - name: Commit unpacked site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack website files from uploaded zip parts" || echo "Nothing to commit"
+          git push
