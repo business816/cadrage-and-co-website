@@ -11,6 +11,11 @@ Static website for cadrageandco.com, deployed on Vercel from the `main` branch.
 
 No build step. Any change pushed to `main` goes live after Vercel redeploys.
 
+## Hosting
+
+Vercel project: cadrage-and-co, connected to this repo and deploying from `main`.
+Domains: cadrageandco.com and www.cadrageandco.com.
+
 ## Contact form
 
 The form on `contact.html` sends enquiries through Web3Forms (web3forms.com), using the access key in that file.
