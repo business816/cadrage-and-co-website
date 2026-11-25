@@ -173,7 +173,36 @@
       $('#briefCopy').dataset.copy = text; $('#briefActs').hidden = false;
       status.textContent = why + ' Your brief is below. Open it in your email app, or copy it and send it to ' + INBOX + '.';
     };
-    const showSent = () => { form.hidden = true; sent.hidden = false; sent.focus(); if (hasGsap) ScrollTrigger.refresh(); };
+    const showSent = () => {
+      form.hidden = true; sent.hidden = false;
+      if (hasGsap) ScrollTrigger.refresh();
+      const y = sent.getBoundingClientRect().top + window.scrollY - 120;
+      if (lenis) lenis.scrollTo(y, {duration: 1}); else window.scrollTo({top: y, behavior: reduce ? 'auto' : 'smooth'});
+      sent.focus({preventScroll: true});
+    };
+    /* If the quick send is blocked (ad blockers, flaky networks), send the brief the classic way:
+       the browser posts the form to Web3Forms, which brings the visitor back here with ?sent=1. */
+    const classicSend = d => {
+      const back = location.origin + location.pathname + '?sent=1';
+      let r = form.querySelector('input[name=redirect]');
+      if (!r) { r = document.createElement('input'); r.type = 'hidden'; r.name = 'redirect'; form.appendChild(r); }
+      r.value = back;
+      const svcs = d.getAll('service');
+      form.querySelectorAll('input[name=service]').forEach(el => el.disabled = true);
+      let sv = form.querySelector('input[name=services]');
+      if (!sv) { sv = document.createElement('input'); sv.type = 'hidden'; sv.name = 'services'; form.appendChild(sv); }
+      sv.value = svcs.length ? svcs.join(', ') : '-';
+      let rt = form.querySelector('input[name=replyto]');
+      if (!rt) { rt = document.createElement('input'); rt.type = 'hidden'; rt.name = 'replyto'; form.appendChild(rt); }
+      rt.value = d.get('email');
+      if (form.elements._honey) form.elements._honey.disabled = true;
+      status.textContent = 'Sending your brief…';
+      HTMLFormElement.prototype.submit.call(form);
+    };
+    if (/[?&]sent=1\b/.test(location.search)) {
+      history.replaceState(null, '', location.pathname + location.hash);
+      setTimeout(showSent, 300);
+    }
     form.addEventListener('submit', async e => {
       e.preventDefault();
       if (form.elements._honey.value) return;
@@ -187,14 +216,15 @@
       const payload = {};
       for (const [k, v] of d.entries()) { if (k === '_honey') continue; payload[k] = payload[k] ? payload[k] + ', ' + v : v; }
       payload.replyto = payload.email;
+      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 15000);
       try {
-        const res = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}, body: JSON.stringify(payload) });
+        const res = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}, body: JSON.stringify(payload), signal: ctrl.signal });
         const json = await res.json().catch(() => ({}));
         if (res.ok && (json.success === true || json.success === 'true')) { form.reset(); showSent(); }
         else showFallback(d, 'We could not send your brief just now.');
       } catch (err) {
-        showFallback(d, 'We could not reach our mail service.');
-      } finally { sendBtn.disabled = false; sendBtn.textContent = 'Send brief'; }
+        clearTimeout(timer); classicSend(d); return;
+      } finally { clearTimeout(timer); sendBtn.disabled = false; sendBtn.textContent = 'Send brief'; }
     });
     $('#briefAgain').addEventListener('click', () => { sent.hidden = true; form.hidden = false; $('#briefOut').classList.remove('show'); $('#briefActs').hidden = true; status.textContent = ''; $('#fName').focus(); });
     const bc = $('#briefCopy'); bc.addEventListener('click', () => copyText(bc.dataset.copy || '', bc, $('#briefOut')));
