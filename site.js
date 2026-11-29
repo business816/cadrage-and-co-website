@@ -78,7 +78,8 @@
 
   /* ---------- Videos: play only when visible ---------- */
   const vio = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => {
-    const v = en.target; if (en.isIntersecting) { if (!v.dataset.userPaused) v.play().catch(()=>{}); } else v.pause();
+    const v = en.target; if (v.closest('.project-cards.split') && !v.closest('.proj.is-active')) { v.pause(); return; }
+    if (en.isIntersecting) { if (!v.dataset.userPaused) v.play().catch(()=>{}); } else v.pause();
   }), {threshold:.05}) : null;
   const watchVideos = root => vio && $$('video[autoplay]', root).forEach(v => vio.observe(v));
   watchVideos(document);
@@ -295,13 +296,27 @@
         scrollTrigger: {trigger: box, start: 'center center', end: '+=110%', pin: '#reel', scrub: true, invalidateOnRefresh: true}});
       const cards = $('#cards');
       if (cards) {
-        const media = $$('.p-media', cards), rows = $$('.proj-row', cards);
-        const mh = () => { const rowsH = rows.reduce((s, r) => s + r.offsetHeight + 1, 0); return Math.round(Math.max(240, Math.min(582, innerHeight - rowsH - 22 - 40))); };
-        cards.style.setProperty('--mh', mh() + 'px');
-        gsap.set(media, {height: 0, marginBottom: 0}); gsap.set(media[0], {height: () => mh(), marginBottom: 22});
-        const ptl = gsap.timeline({scrollTrigger: {trigger: cards, start: 'top top+=20', end: () => '+=' + (media.length - 1) * 340, scrub: 1, pin: true, invalidateOnRefresh: true}});
-        media.forEach((m, i) => { if (i < media.length - 1) ptl.to(m, {height: 0, marginBottom: 0, ease: 'none'}).fromTo(media[i + 1], {height: 0, marginBottom: 0}, {height: () => mh(), marginBottom: 22, ease: 'none'}, '<'); });
-        return () => gsap.set(media, {clearProps: 'height,marginBottom'});
+        /* Desktop: titles on the left, one large media panel on the right that follows the scroll */
+        const items = $$('.proj', cards), top = 110;
+        cards.classList.add('split'); cards.style.setProperty('--n', items.length);
+        const size = () => {
+          const col = cards.querySelector('.p-media'); const w = col ? col.getBoundingClientRect().width : cards.offsetWidth * .58;
+          cards.style.setProperty('--mh', Math.round(Math.max(300, Math.min(w * .64, innerHeight - top - 36))) + 'px');
+        };
+        let cur = -1;
+        const setActive = i => {
+          if (i === cur) return; cur = i;
+          items.forEach((it, k) => {
+            it.classList.toggle('is-active', k === i);
+            const v = it.querySelector('video'); if (!v) return;
+            if (k === i) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
+          });
+        };
+        size(); setActive(0);
+        const st = ScrollTrigger.create({trigger: cards, start: 'top top+=' + top, end: () => '+=' + (items.length - 1) * 300, pin: true, invalidateOnRefresh: true,
+          onRefresh: size, onUpdate: s => setActive(Math.min(items.length - 1, Math.round(s.progress * (items.length - 1))))});
+        const hov = items.map((it, k) => { const row = it.querySelector('.proj-row'), f = () => setActive(k); row.addEventListener('mouseenter', f); return () => row.removeEventListener('mouseenter', f); });
+        return () => { st.kill(); hov.forEach(off => off()); cards.classList.remove('split'); cards.style.removeProperty('--mh'); items.forEach(it => it.classList.remove('is-active')); cur = -1; };
       }
     });
 
