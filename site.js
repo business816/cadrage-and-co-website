@@ -297,11 +297,11 @@
       const cards = $('#cards');
       if (cards) {
         /* Desktop: titles on the left, one large media panel on the right that follows the scroll */
-        const items = $$('.proj', cards), top = 110;
+        const items = $$('.proj', cards), top = innerHeight < 700 ? 84 : 110;
         cards.classList.add('split'); cards.style.setProperty('--n', items.length);
         const size = () => {
           const col = cards.querySelector('.p-media'); const w = col ? col.getBoundingClientRect().width : cards.offsetWidth * .58;
-          cards.style.setProperty('--mh', Math.round(Math.max(300, Math.min(w * .64, innerHeight - top - 36))) + 'px');
+          cards.style.setProperty('--mh', Math.round(Math.max(260, Math.min(w * .62, innerHeight - top - 28))) + 'px');
         };
         let cur = -1;
         const setActive = i => {
