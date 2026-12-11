@@ -80,8 +80,9 @@
   /* ---------- Videos: play only when visible ---------- */
   const vio = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => {
     const v = en.target; if (en.isIntersecting) { if (!v.dataset.userPaused) v.play().catch(()=>{}); } else v.pause();
-  }), {threshold:.05}) : null;
-  const watchVideos = root => vio && $$('video[autoplay]', root).forEach(v => vio.observe(v));
+  }), {threshold:.05, rootMargin:'200px 0px'}) : null;
+  /* Videos marked data-autoplay only download when they come near the screen, so pages open fast */
+  const watchVideos = root => $$('video[autoplay],video[data-autoplay]', root).forEach(v => { if (vio) vio.observe(v); else { v.autoplay = true; v.play().catch(()=>{}); } });
   watchVideos(document);
   /* blurred backdrop behind each project's media, so a whole frame can show without black bars */
   $$('.project-cards .p-media').forEach(m => { const v = m.querySelector('video'), im = m.querySelector('img'); const src = v ? v.getAttribute('poster') : im && im.getAttribute('src'); if (src) m.style.setProperty('--bg', `url("${src}")`); });
@@ -133,7 +134,7 @@
     $('#caseTag').textContent = c.cat; $('#caseTitle').textContent = c.title; $('#caseDesc').textContent = c.desc;
     $('#caseFacts').innerHTML = c.facts.map(([k,v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     $('#caseGrid').innerHTML = c.media.map(m => m[0] === 'v'
-      ? `<div><video src="${m[1]}" poster="${m[2]}" muted loop playsinline autoplay preload="metadata"${m[3] === 'sound' ? ' controls aria-label="' + c.title + ' film, unmute to hear the sound"' : ''}></video></div>`
+      ? `<div><video src="${m[1]}" poster="${m[2]}" muted loop playsinline data-autoplay preload="none"${m[3] === 'sound' ? ' controls aria-label="' + c.title + ' film, unmute to hear the sound"' : ''}></video></div>`
       : `<div><img src="${m[1]}" alt="${c.title}, work sample" loading="lazy"></div>`).join('');
     watchVideos($('#caseGrid'));
     const i = P.findIndex(p => p.id === id), nxt = P[(i + 1) % P.length];
@@ -246,6 +247,13 @@
   }
 
   /* ---------- Calendly booking: confirm on the page once a call is booked ---------- */
+  /* Calendly: fit the booking box to the calendar, so there is no empty space under it */
+  const calW = $('#calWidget');
+  if (calW) window.addEventListener('message', e => {
+    if (!/^https:\/\/([a-z0-9-]+\.)?calendly\.com$/.test(e.origin) || !e.data || e.data.event !== 'calendly.page_height') return;
+    const h = parseInt(e.data.payload && e.data.payload.height, 10);
+    if (h >= 400) calW.style.setProperty('height', Math.min(h, 1000) + 'px', 'important');
+  });
   const bookStatus = $('#bookStatus');
   if (bookStatus) window.addEventListener('message', e => {
     if (!/^https:\/\/([a-z0-9-]+\.)?calendly\.com$/.test(e.origin) || !e.data || e.data.event !== 'calendly.event_scheduled') return;
