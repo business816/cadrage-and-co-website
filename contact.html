@@ -38,37 +38,21 @@
     <div class="wrap">
       <span class="eyebrow">Contact</span>
       <h1 class="page-h" id="pageTitle" data-split>Let's <span class="blue">talk</span></h1>
-      <div class="page-intro"><p>Tell us what you are launching, opening or building. Fill in the form and it comes straight to our inbox. We reply within two working days.</p></div>
+      <div class="page-intro"><p>Pick a time for a free 30-minute call about what you are launching, opening or building. You get a confirmation and a calendar invite by email straight away.</p></div>
     </div>
   </section>
-  <section class="section" style="padding-top:0" aria-label="Contact form">
+  <section class="section" style="padding-top:0" aria-label="Book a call">
     <div class="wrap contact-grid">
       <aside class="c-cards">
-        <div class="c-card"><span class="k">What happens next</span><ul class="book-list"><li>Your brief lands in our inbox</li><li>We reply within two working days</li><li>We suggest the services that fit, and how we would start</li></ul></div>
+        <div class="c-card"><span class="k">What happens next</span><ul class="book-list"><li>Pick a day and time that suits you</li><li>You get a confirmation email and calendar invite instantly</li><li>We call you at that time and talk through your project</li></ul></div>
         <div class="c-card"><span class="k">Prefer email?</span><a class="v mail mail-link" href="mailto:business@cadrageandco.com">business@cadrageandco.com</a></div>
         <div class="c-card"><span class="k">Follow the studio</span><div class="acts"><a class="icon-btn" href="https://www.instagram.com/cadrageandco" target="_blank" rel="noopener" aria-label="Cadrage &amp; Co. on Instagram"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a><a class="icon-btn" href="https://www.linkedin.com/company/cadrageandco/" target="_blank" rel="noopener" aria-label="Cadrage &amp; Co. on LinkedIn"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4v11H3zM9.5 9.75h3.8v1.5h.06c.53-1 1.83-2.06 3.77-2.06 4.03 0 4.77 2.65 4.77 6.1v5.46h-4v-4.84c0-1.15-.02-2.64-1.61-2.64-1.61 0-1.86 1.26-1.86 2.56v4.92h-4z"/></svg></a></div></div>
       </aside>
-      <form class="brief" id="briefForm" action="https://api.web3forms.com/submit" method="POST" novalidate>
-        <h2 class="h3">Send us a brief</h2>
-        <input type="hidden" name="access_key" value="4d1e4952-2a73-4d79-946f-b030da6f1047">
-        <input type="hidden" name="subject" value="New enquiry from the Cadrage &amp; Co. website">
-        <input type="hidden" name="from_name" value="Cadrage &amp; Co. website">
-        <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-        <div class="two"><div class="field"><label for="fName">Your name *</label><input id="fName" name="name" autocomplete="name" required></div><div class="field"><label for="fCompany">Company or brand</label><input id="fCompany" name="company" autocomplete="organization"></div></div>
-        <div class="two"><div class="field"><label for="fEmail">Email *</label><input id="fEmail" name="email" type="email" autocomplete="email" required></div><div class="field"><label for="fPhone">Phone</label><input id="fPhone" name="phone" type="tel" autocomplete="tel"></div></div>
-        <fieldset class="field"><legend>What do you need?</legend><div class="checks"><label><input type="checkbox" name="service" value="Social media" id="svc0"> Social media</label><label><input type="checkbox" name="service" value="Brand &amp; product shoot" id="svc1"> Brand &amp; product shoot</label><label><input type="checkbox" name="service" value="Film or ad" id="svc2"> Film or ad</label><label><input type="checkbox" name="service" value="PR & events" id="svc3"> PR & events</label><label><input type="checkbox" name="service" value="Personal branding" id="svc4"> Personal branding</label></div></fieldset>
-        <div class="field"><label for="fTime">Timeline</label><select id="fTime" name="timeline"><option value="">Choose one</option><option>This month</option><option>In 1 to 3 months</option><option>Later this year</option><option>Just exploring</option></select></div>
-        <div class="field"><label for="fMsg">About the project *</label><textarea id="fMsg" name="message" required placeholder="What are you launching, who is it for, and where will it live?"></textarea></div>
-        <button class="pill btn-solid" type="submit" id="briefSend">Send brief</button>
-        <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
-        <div class="brief-out" id="briefOut"></div>
-        <div class="brief-acts" id="briefActs" hidden><a class="small-btn" id="briefMail" href="#">Open in email app</a><button class="small-btn" id="briefCopy" type="button">Copy brief</button></div>
-      </form>
-      <div class="brief sent" id="briefSent" hidden tabindex="-1">
-        <span class="eyebrow">Brief received</span>
-        <h2 class="h3">Thank you</h2>
-        <p>Your brief is in our inbox. We will reply to the email you gave us within two working days.</p>
-        <button class="small-btn" type="button" id="briefAgain">Send another brief</button>
+      <div class="brief booking" id="booking">
+        <h2 class="h3">Book a call</h2>
+        <div class="calendly-inline-widget" id="calWidget" data-lenis-prevent data-url="https://calendly.com/cadrageandco/30min?hide_gdpr_banner=1&amp;primary_color=570b20" style="min-width:300px;height:720px"></div>
+        <p class="form-status" id="bookStatus" role="status" aria-live="polite"></p>
+        <p class="cal-fallback">Calendar not loading? <a class="mail-link" href="https://calendly.com/cadrageandco/30min" target="_blank" rel="noopener">Open the booking page</a> or email <a class="mail-link" href="mailto:business@cadrageandco.com">business@cadrageandco.com</a>.</p>
       </div>
     </div>
   </section>
@@ -89,7 +73,7 @@
       <div class="sitemap">
         <div class="sm-col"><h5>Studio <svg class="acc" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6"><path d="M8 1v14M1 8h14"/></svg></h5><ul><li><a href="index.html">Home</a></li><li><a href="work.html">Work</a></li><li><a href="services.html">Services</a></li></ul></div>
         <div class="sm-col"><h5>About <svg class="acc" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6"><path d="M8 1v14M1 8h14"/></svg></h5><ul><li><a href="about.html">About us</a></li><li><a href="work.html#partners">Partners</a></li></ul></div>
-        <div class="sm-col"><h5>Others <svg class="acc" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6"><path d="M8 1v14M1 8h14"/></svg></h5><ul><li><a href="contact.html">Send a brief</a></li><li><a href="mailto:business@cadrageandco.com">Contact us</a></li></ul></div>
+        <div class="sm-col"><h5>Others <svg class="acc" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6"><path d="M8 1v14M1 8h14"/></svg></h5><ul><li><a href="contact.html">Book a call</a></li><li><a href="mailto:business@cadrageandco.com">Contact us</a></li></ul></div>
       </div>
     </div>
   </div>
@@ -108,5 +92,6 @@
 <script src="https://unpkg.com/lenis@1.1.9/dist/lenis.min.js"></script>
 <script src="data.js"></script>
 <script src="site.js"></script>
+<script src="https://assets.calendly.com/assets/external/widget.js" async></script>
 </body>
 </html>

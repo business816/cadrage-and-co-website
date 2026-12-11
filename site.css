@@ -427,6 +427,10 @@ fieldset.field{border:0;margin:0;padding:0}
 
 .brief-acts{display:flex;gap:10px;flex-wrap:wrap}
 .brief .h3{margin:0}
+.booking{gap:14px}
+.booking .calendly-inline-widget{border-radius:16px;overflow:hidden;background:var(--paper)}
+.cal-fallback{margin:0;font-size:14px;color:var(--grey-2)}
+@media (max-width:600px){.booking{padding:14px}.booking .calendly-inline-widget{height:1020px!important}}
 .sent{align-content:start;gap:14px}
 .sent p{margin:0;max-width:44ch}
 .field input[aria-invalid="true"],.field textarea[aria-invalid="true"]{outline:2px solid #C8102E;outline-offset:1px}

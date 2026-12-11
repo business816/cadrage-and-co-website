@@ -243,6 +243,13 @@
     const bc = $('#briefCopy'); bc.addEventListener('click', () => copyText(bc.dataset.copy || '', bc, $('#briefOut')));
   }
 
+  /* ---------- Calendly booking: confirm on the page once a call is booked ---------- */
+  const bookStatus = $('#bookStatus');
+  if (bookStatus) window.addEventListener('message', e => {
+    if (!/^https:\/\/([a-z0-9-]+\.)?calendly\.com$/.test(e.origin) || !e.data || e.data.event !== 'calendly.event_scheduled') return;
+    bookStatus.textContent = 'You are booked. Check your email for the confirmation and calendar invite. We will call you at the time you picked.';
+  });
+
   /* ---------- Cal.com inline booking ---------- */
   const calBox = $('#calInline'), calFb = $('#calFallback');
   if (calBox && calFb) {
