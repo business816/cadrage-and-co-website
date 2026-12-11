@@ -80,10 +80,21 @@
   /* ---------- Videos: play only when visible ---------- */
   const vio = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => {
     const v = en.target; if (en.isIntersecting) { if (!v.dataset.userPaused) v.play().catch(()=>{}); } else v.pause();
-  }), {threshold:.05, rootMargin:'200px 0px'}) : null;
+  }), {threshold:.05, rootMargin:'600px 0px'}) : null;
   /* Videos marked data-autoplay only download when they come near the screen, so pages open fast */
   const watchVideos = root => $$('video[autoplay],video[data-autoplay]', root).forEach(v => { if (vio) vio.observe(v); else { v.autoplay = true; v.play().catch(()=>{}); } });
   watchVideos(document);
+  /* Once the page has opened, download the remaining videos quietly in page order (two at a time),
+     so each one is ready to play the moment you reach it */
+  const warmVideos = root => {
+    const list = $$('video[data-autoplay]', root).filter(v => v.preload !== 'auto'); let i = 0;
+    const next = () => { const v = list[i++]; if (!v) return; v.preload = 'auto'; if (v.readyState === 0 && v.networkState !== 2) v.load();
+      let done = false; const go = () => { if (!done) { done = true; next(); } };
+      v.addEventListener('canplaythrough', go, {once:true}); v.addEventListener('error', go, {once:true}); setTimeout(go, 3000); };
+    next(); next();
+  };
+  const afterLoad = fn => document.readyState === 'complete' ? setTimeout(fn, 200) : window.addEventListener('load', () => setTimeout(fn, 200), {once:true});
+  afterLoad(() => { warmVideos(document); $$('.project-cards img[loading="lazy"]').forEach(im => { im.loading = 'eager'; }); });
   /* blurred backdrop behind each project's media, so a whole frame can show without black bars */
   $$('.project-cards .p-media').forEach(m => { const v = m.querySelector('video'), im = m.querySelector('img'); const src = v ? v.getAttribute('poster') : im && im.getAttribute('src'); if (src) m.style.setProperty('--bg', `url("${src}")`); });
   const vid = $('#reelVid'), playBtn = $('#reelPlay');
@@ -136,7 +147,7 @@
     $('#caseGrid').innerHTML = c.media.map(m => m[0] === 'v'
       ? `<div><video src="${m[1]}" poster="${m[2]}" muted loop playsinline data-autoplay preload="none"${m[3] === 'sound' ? ' controls aria-label="' + c.title + ' film, unmute to hear the sound"' : ''}></video></div>`
       : `<div><img src="${m[1]}" alt="${c.title}, work sample" loading="lazy"></div>`).join('');
-    watchVideos($('#caseGrid'));
+    watchVideos($('#caseGrid')); warmVideos($('#caseGrid'));
     const i = P.findIndex(p => p.id === id), nxt = P[(i + 1) % P.length];
     $('#caseNextName').textContent = nxt.title; $('#caseNext').dataset.key = nxt.id; cas.scrollTop = 0;
   };
