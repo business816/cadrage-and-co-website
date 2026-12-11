@@ -241,6 +241,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .card-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;padding-top:14px}
 .card:nth-child(4n+1) .card-media,.card:nth-child(4n+4) .card-media{aspect-ratio:16/11}
 .card-tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.card-row .p-title{overflow-wrap:anywhere}
+@media (max-width:600px){.card-row{grid-template-columns:minmax(0,1fr)}.card-tags{justify-content:flex-start}}
 .card-tags span{font:600 10px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);border-radius:30px;padding:6px 8px;color:var(--grey-2);white-space:nowrap}
 
 /* ---------- Services page ---------- */
