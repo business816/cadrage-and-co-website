@@ -83,6 +83,8 @@
   }), {threshold:.05}) : null;
   const watchVideos = root => vio && $$('video[autoplay]', root).forEach(v => vio.observe(v));
   watchVideos(document);
+  /* blurred backdrop behind each project's media, so a whole frame can show without black bars */
+  $$('.project-cards .p-media').forEach(m => { const v = m.querySelector('video'), im = m.querySelector('img'); const src = v ? v.getAttribute('poster') : im && im.getAttribute('src'); if (src) m.style.setProperty('--bg', `url("${src}")`); });
   const vid = $('#reelVid'), playBtn = $('#reelPlay');
   if (vid && playBtn) {
     const setIcon = () => { const p = vid.paused; $('#icoPause').hidden = p; $('#icoPlay').hidden = !p; playBtn.setAttribute('aria-label', p ? 'Play showreel' : 'Pause showreel'); };
@@ -315,13 +317,22 @@
         scrollTrigger: {trigger: box, start: 'center center', end: '+=110%', pin: '#reel', scrub: true, invalidateOnRefresh: true}});
       const cards = $('#cards');
       if (cards) {
-        const media = $$('.p-media', cards), rows = $$('.proj-row', cards);
-        const mh = () => { const rowsH = rows.reduce((s, r) => s + r.offsetHeight + 1, 0); return Math.round(Math.max(240, Math.min(582, innerHeight - rowsH - 22 - 40))); };
-        cards.style.setProperty('--mh', mh() + 'px');
-        gsap.set(media, {height: 0, marginBottom: 0}); gsap.set(media[0], {height: () => mh(), marginBottom: 22});
-        const ptl = gsap.timeline({scrollTrigger: {trigger: cards, start: 'top top+=20', end: () => '+=' + (media.length - 1) * 340, scrub: 1, pin: true, invalidateOnRefresh: true}});
-        media.forEach((m, i) => { if (i < media.length - 1) ptl.to(m, {height: 0, marginBottom: 0, ease: 'none'}).fromTo(media[i + 1], {height: 0, marginBottom: 0}, {height: () => mh(), marginBottom: 22, ease: 'none'}, '<'); });
-        return () => gsap.set(media, {clearProps: 'height,marginBottom'});
+        /* Scroll-driven fold: as you scroll, the open project folds shut and the next one unfolds.
+           The list slides up inside a fixed-height window, so the open reel can be tall even on short laptop screens. */
+        const items = $$('.proj', cards), media = $$('.p-media', cards), rows = $$('.proj-row', cards), top = 86;
+        const track = document.createElement('div'); track.className = 'cards-track';
+        items.forEach(it => track.appendChild(it)); cards.appendChild(track); cards.classList.add('folding');
+        const H = () => innerHeight - top - 16;
+        const rowH = () => rows.map(r => r.offsetHeight + 1);
+        const mh = () => Math.round(Math.max(300, Math.min(720, H() - 2 * (rows[0].offsetHeight + 1) - 32, cards.offsetWidth * .5625)));
+        const total = () => rowH().reduce((a, b) => a + b, 0) + mh() + 22;
+        const offset = j => { const h = rowH(), rt = h.slice(0, j).reduce((a, b) => a + b, 0); const want = rt + h[j] + mh() + 22 + (h[j + 1] || 0) - H(); return Math.max(0, Math.min(want, rt, total() - H())); };
+        const fit = () => { cards.style.setProperty('--mh', mh() + 'px'); cards.style.height = Math.min(H(), total()) + 'px'; };
+        fit();
+        gsap.set(media, {height: 0, marginBottom: 0}); gsap.set(media[0], {height: () => mh(), marginBottom: 22}); gsap.set(track, {y: 0});
+        const ptl = gsap.timeline({scrollTrigger: {trigger: cards, start: 'top top+=' + top, end: () => '+=' + (media.length - 1) * 340, scrub: 1, pin: true, invalidateOnRefresh: true, onRefreshInit: fit}});
+        media.forEach((m, i) => { if (i < media.length - 1) ptl.to(m, {height: 0, marginBottom: 0, ease: 'none'}).fromTo(media[i + 1], {height: 0, marginBottom: 0}, {height: () => mh(), marginBottom: 22, ease: 'none'}, '<').to(track, {y: () => -offset(i + 1), ease: 'none'}, '<'); });
+        return () => { gsap.set(media, {clearProps: 'height,marginBottom'}); gsap.set(track, {clearProps: 'transform'}); items.forEach(it => cards.appendChild(it)); track.remove(); cards.classList.remove('folding'); cards.style.height = ''; cards.style.removeProperty('--mh'); };
       }
     });
 
