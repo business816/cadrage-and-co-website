@@ -61,6 +61,7 @@
     curtain.querySelector('b').textContent = NAMES[m[1]] || '';
     curtain.classList.remove('out'); curtain.classList.add('in'); store.set('cc-nav', '1');
     setTimeout(() => { location.href = href; }, 620);
+    setTimeout(() => { if (!document.hidden) curtain.classList.remove('in'); }, 3500); /* never leave the page covered if the next page is slow or the click was cancelled */
   });
   const fromNav = store.get('cc-nav') === '1'; store.set('cc-nav', '0');
   if (curtain && fromNav && !reduce) { curtain.classList.add('in'); curtain.style.transition = 'none'; requestAnimationFrame(() => { curtain.style.transition = ''; curtain.classList.remove('in'); curtain.classList.add('out'); }); }
@@ -147,6 +148,18 @@
     if (location.hash && byId[location.hash.slice(1)]) setTimeout(() => openCase(location.hash.slice(1)), fromNav ? 700 : 300);
   }
   document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (cas && cas.classList.contains('open')) closeCase(); else if (menu.classList.contains('open')) closeMenu(); });
+
+  /* ---------- Back / forward button: the browser can bring a page back exactly as it was left,
+     still covered by the page curtain or with the menu open. Reset all of that so the page is usable. ---------- */
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    if (curtain) { curtain.style.transition = 'none'; curtain.classList.remove('in', 'out'); requestAnimationFrame(() => { curtain.style.transition = ''; }); }
+    if (menu.classList.contains('open')) closeMenu();
+    if (cas && cas.classList.contains('open')) closeCase();
+    if (lenis) lenis.start();
+    document.body.style.overflow = '';
+    if (hasGsap) ScrollTrigger.refresh();
+  });
 
   /* ---------- Work filters ---------- */
   const grid = $('#workGrid');
