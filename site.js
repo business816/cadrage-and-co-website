@@ -53,14 +53,14 @@
     const href = a.getAttribute('href');
     if (href.startsWith('#') && href.length > 1 && a.hasAttribute('data-scroll')) {
       e.preventDefault(); const wasOpen = menu.classList.contains('open'); if (wasOpen) closeMenu();
-      setTimeout(() => goTo(href === '#top' ? document.body : href), wasOpen ? 450 : 0); return;
+      setTimeout(() => goTo(href === '#top' ? document.body : href), wasOpen ? 300 : 0); return;
     }
     const m = href.match(/^([a-z]+\.html)(#[\w-]+)?$/); if (!m) return;
     e.preventDefault();
     if (reduce || !curtain) { location.href = href; return; }
     curtain.querySelector('b').textContent = NAMES[m[1]] || '';
     curtain.classList.remove('out'); curtain.classList.add('in'); store.set('cc-nav', '1');
-    setTimeout(() => { location.href = href; }, 620);
+    setTimeout(() => { location.href = href; }, 360);
     setTimeout(() => { if (!document.hidden) curtain.classList.remove('in'); }, 3500); /* never leave the page covered if the next page is slow or the click was cancelled */
   });
   const fromNav = store.get('cc-nav') === '1'; store.set('cc-nav', '0');
@@ -86,15 +86,24 @@
   watchVideos(document);
   /* Once the page has opened, download the remaining videos quietly in page order (two at a time),
      so each one is ready to play the moment you reach it */
-  const warmVideos = root => {
-    const list = $$('video[data-autoplay]', root).filter(v => v.preload !== 'auto'); let i = 0;
-    const next = () => { const v = list[i++]; if (!v) return; v.preload = 'auto'; if (v.readyState === 0 && v.networkState !== 2) v.load();
-      let done = false; const go = () => { if (!done) { done = true; next(); } };
-      v.addEventListener('canplaythrough', go, {once:true}); v.addEventListener('error', go, {once:true}); setTimeout(go, 3000); };
-    next(); next();
-  };
-  const afterLoad = fn => document.readyState === 'complete' ? setTimeout(fn, 200) : window.addEventListener('load', () => setTimeout(fn, 200), {once:true});
-  afterLoad(() => { warmVideos(document); $$('.project-cards img[loading="lazy"]').forEach(im => { im.loading = 'eager'; }); });
+  /* Only get videos ready when they are about one screen away, one at a time, so they never hog the connection.
+     On slow or data-saver connections, skip this and let each video load when it is reached. */
+  const net = navigator.connection || {};
+  const slowNet = !!(net.saveData || /(^|-)2g|3g/.test(net.effectiveType || ''));
+  const queue = []; let busy = false;
+  const pump = () => { if (busy) return; const v = queue.shift(); if (!v) return; if (v.readyState >= 3 || v.networkState === 2) return pump();
+    busy = true; v.preload = 'auto'; v.load(); let done = false; const go = () => { if (!done) { done = true; busy = false; pump(); } };
+    v.addEventListener('canplaythrough', go, {once:true}); v.addEventListener('error', go, {once:true}); setTimeout(go, 4000); };
+  const near = !slowNet && 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; near.unobserve(en.target);
+    const vids = en.target.matches('video') ? [en.target] : $$('video[data-autoplay]', en.target); vids.forEach(v => { if (!queue.includes(v)) queue.push(v); }); pump(); }), {rootMargin: '100% 0px'}) : null;
+  const warmVideos = root => { if (!near || !root) return; const fold = $('.project-cards', root); if (fold) near.observe(fold); $$('video[data-autoplay]', root).forEach(v => { if (!fold || !fold.contains(v)) near.observe(v); }); };
+  const afterLoad = fn => document.readyState === 'complete' ? setTimeout(fn, 100) : window.addEventListener('load', () => setTimeout(fn, 100), {once:true});
+  afterLoad(() => warmVideos(document));
+  /* Start fetching the next page as soon as a finger or mouse is on its link */
+  const fetched = new Set();
+  const prefetch = e => { const a = e.target.closest && e.target.closest('a[href$=".html"], a[href*=".html#"]'); if (!a) return; const u = a.getAttribute('href').split('#')[0];
+    if (fetched.has(u) || location.pathname.endsWith('/' + u)) return; fetched.add(u); const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.appendChild(l); };
+  if (!slowNet) { document.addEventListener('pointerover', prefetch, {passive:true}); document.addEventListener('touchstart', prefetch, {passive:true}); }
   /* blurred backdrop behind each project's media, so a whole frame can show without black bars */
   $$('.project-cards .p-media').forEach(m => { const v = m.querySelector('video'), im = m.querySelector('img'); const src = v ? v.getAttribute('poster') : im && im.getAttribute('src'); if (src) m.style.setProperty('--bg', `url("${src}")`); });
   const vid = $('#reelVid'), playBtn = $('#reelPlay');
@@ -317,9 +326,9 @@
   const start = () => {
     const firstVisit = page === 'home' && store.get('cc-seen') !== '1' && !fromNav;
     store.set('cc-seen', '1');
-    if (loader) { if (!firstVisit || reduce || !hasGsap) loader.remove(); else { setTimeout(() => { $('.vf').style.opacity = 0; }, 1150); setTimeout(() => loader.classList.add('up'), 1400); setTimeout(() => loader.remove(), 2300); } }
+    if (loader) { if (!firstVisit || reduce || !hasGsap) loader.remove(); else { setTimeout(() => { $('.vf').style.opacity = 0; }, 650); setTimeout(() => loader.classList.add('up'), 800); setTimeout(() => loader.remove(), 1500); } }
     if (reduce || !hasGsap) return;
-    const delay = firstVisit ? 1.55 : fromNav ? .45 : .15;
+    const delay = firstVisit ? .95 : fromNav ? .15 : .05;
 
     /* intro */
     const introChars = $$('[data-split]').flatMap(splitChars);
@@ -369,8 +378,8 @@
       {scrollTrigger: {trigger: b, start: 'bottom bottom', end: 'bottom top', scrub: true}, borderBottomLeftRadius: innerWidth > 768 ? '50% 22%' : '50% 12%', borderBottomRightRadius: innerWidth > 768 ? '50% 22%' : '50% 12%', ease: 'none'}));
 
     /* headings and blocks rise on enter */
-    $$('.h3, .h2, .svc-name, .big-quote, .model, .value, .stat, .svc-detail .svc-cols').forEach(h => gsap.from(h, {yPercent: 30, opacity: 0, duration: .9, ease: 'power2.out', scrollTrigger: {trigger: h, start: 'top 90%', once: true}}));
-    if (grid) gsap.from($$('.card', grid), {y: 40, opacity: 0, duration: .8, stagger: .07, ease: 'power2.out', delay: delay + .3});
+    $$('.h3, .h2, .svc-name, .big-quote, .model, .value, .stat, .svc-detail .svc-cols').forEach(h => gsap.from(h, {yPercent: 30, opacity: 0, duration: .55, ease: 'power2.out', scrollTrigger: {trigger: h, start: 'top 95%', once: true}}));
+    if (grid) gsap.from($$('.card', grid), {y: 40, opacity: 0, duration: .5, stagger: .04, ease: 'power2.out', delay: delay + .1});
 
     /* stats count up */
     $$('.stat strong[data-n]').forEach(s => { const n = +s.dataset.n, o = {v: 0}; gsap.to(o, {v: n, duration: 1.4, ease: 'power2.out', scrollTrigger: {trigger: s, start: 'top 90%', once: true}, onUpdate: () => s.textContent = Math.round(o.v)}); });
@@ -388,6 +397,6 @@
     window.addEventListener('load', refresh);
     if (vid) vid.addEventListener('loadedmetadata', refresh, {once: true});
   };
-  const ready = () => Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1200))]).then(start);
+  const ready = () => Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 500))]).then(start);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
