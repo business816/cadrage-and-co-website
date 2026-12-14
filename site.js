@@ -99,11 +99,6 @@
   const warmVideos = root => { if (!near || !root) return; const fold = $('.project-cards', root); if (fold) near.observe(fold); $$('video[data-autoplay]', root).forEach(v => { if (!fold || !fold.contains(v)) near.observe(v); }); };
   const afterLoad = fn => document.readyState === 'complete' ? setTimeout(fn, 100) : window.addEventListener('load', () => setTimeout(fn, 100), {once:true});
   afterLoad(() => warmVideos(document));
-  /* Start fetching the next page as soon as a finger or mouse is on its link */
-  const fetched = new Set();
-  const prefetch = e => { const a = e.target.closest && e.target.closest('a[href$=".html"], a[href*=".html#"]'); if (!a) return; const u = a.getAttribute('href').split('#')[0];
-    if (fetched.has(u) || location.pathname.endsWith('/' + u)) return; fetched.add(u); const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.appendChild(l); };
-  if (!slowNet) { document.addEventListener('pointerover', prefetch, {passive:true}); document.addEventListener('touchstart', prefetch, {passive:true}); }
   /* blurred backdrop behind each project's media, so a whole frame can show without black bars */
   $$('.project-cards .p-media').forEach(m => { const v = m.querySelector('video'), im = m.querySelector('img'); const src = v ? v.getAttribute('poster') : im && im.getAttribute('src'); if (src) m.style.setProperty('--bg', `url("${src}")`); });
   const vid = $('#reelVid'), playBtn = $('#reelPlay');
